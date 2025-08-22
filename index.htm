@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hedef Sayaç • Countdown Timer UI</title>
+    <!-- TailwindCSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tailwind config – enable dark mode via class
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    boxShadow: {
+                        soft: '0 10px 30px rgba(0,0,0,0.08)'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+         :root {
+            --ring-size: 260;
+            --ring-stroke: 12;
+        }
+        
+        html,
+        body {
+            height: 100%;
+        }
+        
+        body {
+            font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+        }
+        
+        .grid-fit {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
+        
+        .tap-highlight-none {
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .focus-ring {
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+        }
+        
+        .focus-ring:focus-visible {
+            outline-color: rgb(99 102 241);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.3);
+        }
+        
+        @keyframes ping-soft {
+            75%,
+            100% {
+                transform: scale(1.25);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gradient-to-b from-white to-slate-50 dark:from-slate-900 dark:to-slate-950 text-slate-800 dark:text-slate-100 transition-colors">
+
+    <!-- App Wrapper -->
+    <div class="min-h-full flex flex-col">
+        <!-- Header -->
+        <header class="sticky top-0 z-30 backdrop-blur bg-white/70 dark:bg-slate-900/60 border-b border-slate-200/60 dark:border-slate-800">
+            <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+                <div class="size-9 rounded-2xl bg-indigo-600 text-white grid place-items-center shadow-soft">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="size-5">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 3v2m8-2v2M6 8h12M7 12h10m-9 4h8M5 21h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2Z" />
+          </svg>
+                </div>
+                <div class="flex-1">
+                    <h1 class="font-extrabold tracking-tight text-xl sm:text-2xl">Hedef Sayaç <span class="text-slate-400 font-semibold">• Countdown Timer</span></h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Hedef tarih/saat seç, başlat; duraklat/ devam et; bildirim & sesli uyarı al.</p>
+                </div>
+                <button id="themeToggle" class="tap-highlight-none focus-ring inline-flex items-center gap-2 text-sm px-3 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <span class="inline sm:hidden">Tema</span>
+          <span class="hidden sm:inline">Açık/Koyu</span>
+          <svg id="themeIconSun" class="size-5 hidden dark:inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364-1.414-1.414M7.05 7.05 5.636 5.636m12.728 0-1.414 1.414M7.05 16.95l-1.414 1.414"/>
+          </svg>
+          <svg id="themeIconMoon" class="size-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+            </div>
+        </header>
+
+        <!-- Main -->
+        <main class="flex-1">
+            <div class="max-w-6xl mx-auto px-4 py-8 grid gap-6 lg:grid-cols-3">
+                <!-- Left: Controls -->
+                <section class="lg:col-span-2 space-y-6">
+                    <div class="rounded-3xl p-5 sm:p-6 bg-white/80 dark:bg-slate-900/60 shadow-soft border border-slate-200/60 dark:border-slate-800">
+                        <h2 class="font-bold text-lg mb-4">Hedef Ayarla</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <label class="block">
+                <span class="text-sm text-slate-600 dark:text-slate-300">Başlık (opsiyonel)</span>
+                <input id="titleInput" type="text" placeholder="Örn: Pomodoro, Sunum, Egzersiz" class="mt-1 w-full rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 px-4 py-2.5 focus-ring" />
+              </label>
+                            <label class="block">
+                <span class="text-sm text-slate-600 dark:text-slate-300">Hedef Tarih & Saat</span>
+                <input id="datetimeInput" type="datetime-local" class="mt-1 w-full rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 px-4 py-2.5 focus-ring" />
+              </label>
+                            <label class="block">
+                <span class="text-sm text-slate-600 dark:text-slate-300">Süre (Dakika)</span>
+                <input id="minutesInput" type="number" min="1" step="1" placeholder="Örn: 25" class="mt-1 w-full rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 px-4 py-2.5 focus-ring" />
+              </label>
+                            <label class="block">
+                <span class="text-sm text-slate-600 dark:text-slate-300">Bitişte Mesaj</span>
+                <input id="messageInput" type="text" placeholder="Süre tamamlandı!" class="mt-1 w-full rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 px-4 py-2.5 focus-ring" />
+              </label>
+                        </div>
+
+                        <div class="mt-4 flex flex-wrap items-center gap-2">
+                            <button id="startBtn" class="focus-ring inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-600 text-white hover:bg-indigo-500 active:scale-[.99] transition">
+                Başlat
+              </button>
+                            <button id="pauseBtn" class="focus-ring inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-700/50 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 disabled:opacity-40 disabled:cursor-not-allowed">
+                Duraklat
+              </button>
+                            <button id="resetBtn" class="focus-ring inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+                Sıfırla
+              </button>
+
+                            <div class="ml-auto flex items-center gap-2">
+                                <button data-preset="5" class="preset-btn text-xs sm:text-sm px-3 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500">+5 dk</button>
+                                <button data-preset="25" class="preset-btn text-xs sm:text-sm px-3 py-2 rounded-xl bg-amber-600 text-white hover:bg-amber-500">Pomodoro 25</button>
+                                <button data-preset="60" class="preset-btn text-xs sm:text-sm px-3 py-2 rounded-xl bg-sky-600 text-white hover:bg-sky-500">+60 dk</button>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 grid grid-fit gap-4">
+                            <label class="block">
+                <span class="text-sm text-slate-600 dark:text-slate-300">Ses</span>
+                <select id="soundSelect" class="mt-1 w-full rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 px-4 py-2.5 focus-ring">
+                  <option value="beep">Bip</option>
+                  <option value="bell">Zil</option>
+                  <option value="none">Sessiz</option>
+                </select>
+              </label>
+                            <label class="block">
+                <span class="text-sm text-slate-600 dark:text-slate-300">Bildirim İzni</span>
+                <button id="notifBtn" class="mt-1 w-full focus-ring px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">İzin İste</button>
+              </label>
+                            <label class="block">
+                <span class="text-sm text-slate-600 dark:text-slate-300">Otomatik Yeniden Başlat</span>
+                <select id="autoLoop" class="mt-1 w-full rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 px-4 py-2.5 focus-ring">
+                  <option value="off">Kapalı</option>
+                  <option value="on">Açık</option>
+                </select>
+              </label>
+                        </div>
+                    </div>
+
+                    <!-- Info Cards -->
+                    <div class="grid grid-fit gap-4">
+                        <div class="rounded-3xl p-5 bg-white/80 dark:bg-slate-900/60 shadow-soft border border-slate-200/60 dark:border-slate-800">
+                            <h3 class="font-semibold mb-2">İpuçları</h3>
+                            <ul class="text-sm text-slate-600 dark:text-slate-300 list-disc pl-5 space-y-1">
+                                <li>Yalnızca dakika girerek hızlı başlatabilir veya belirli bir tarih/saat seçebilirsin.</li>
+                                <li>Bitince masaüstü bildirimi, titreşim (mobil) ve seçtiğin ses çalar.</li>
+                                <li>Duraklat/Devam ile kontrollü ilerle; Sıfırla ile başa dön.</li>
+                            </ul>
+                        </div>
+                        <div class="rounded-3xl p-5 bg-white/80 dark:bg-slate-900/60 shadow-soft border border-slate-200/60 dark:border-slate-800">
+                            <h3 class="font-semibold mb-2">Klavye Kısayolları</h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-300">Space: Başlat/Duraklat • R: Sıfırla • L: Koyu/Açık</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Right: Timer Visual -->
+                <aside class="rounded-3xl p-6 bg-white/80 dark:bg-slate-900/60 shadow-soft border border-slate-200/60 dark:border-slate-800 flex flex-col items-center justify-center">
+                    <div class="relative" style="width: var(--ring-size)px; height: var(--ring-size)px;">
+                        <svg viewBox="0 0 100 100" class="rotate-[-90deg]">
+              <circle cx="50" cy="50" r="44" class="fill-none stroke-slate-200 dark:stroke-slate-700" stroke-width="12" />
+              <circle id="progressCircle" cx="50" cy="50" r="44" class="fill-none stroke-indigo-600" stroke-linecap="round" stroke-width="12" stroke-dasharray="276.46" stroke-dashoffset="276.46" />
+            </svg>
+                        <div class="absolute inset-0 grid place-items-center text-center">
+                            <div>
+                                <div id="titleLabel" class="text-sm text-slate-500 dark:text-slate-400 mb-1 truncate max-w-[200px]"></div>
+                                <div id="timeLabel" class="text-4xl sm:text-5xl font-extrabold tabular-nums">00:00:00</div>
+                                <div id="dateLabel" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></div>
+                            </div>
+                        </div>
+                        <!-- Pulse when finished -->
+                        <span id="pulse" class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-indigo-500/40 animate-none"></span>
+                    </div>
+
+                    <div class="mt-6 grid grid-cols-4 gap-3 text-center w-full max-w-xs">
+                        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 p-3">
+                            <div id="dVal" class="text-2xl font-bold">0</div>
+                            <div class="text-xs text-slate-500">Gün</div>
+                        </div>
+                        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 p-3">
+                            <div id="hVal" class="text-2xl font-bold">0</div>
+                            <div class="text-xs text-slate-500">Saat</div>
+                        </div>
+                        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 p-3">
+                            <div id="mVal" class="text-2xl font-bold">0</div>
+                            <div class="text-xs text-slate-500">Dakika</div>
+                        </div>
+                        <div class="rounded-2xl bg-slate-100 dark:bg-slate-800 p-3">
+                            <div id="sVal" class="text-2xl font-bold">0</div>
+                            <div class="text-xs text-slate-500">Saniye</div>
+                        </div>
+                    </div>
+
+                    <div class="sr-only" aria-live="assertive" id="ariaLive">Sayaç hazır.</div>
+
+                    <audio id="beepAudio">
+            <source src="https://assets.mixkit.co/active_storage/sfx/2573/2573-preview.mp3" type="audio/mpeg">
+          </audio>
+                    <audio id="bellAudio">
+            <source src="https://assets.mixkit.co/active_storage/sfx/123/123-preview.mp3" type="audio/mpeg">
+          </audio>
+                </aside>
+            </div>
+        </main>
+
+        <footer class="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+            <p>Made with ❤ • Kısayollar: <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">Space</kbd> Başlat/Duraklat, <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">R</kbd> Sıfırla, <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">L</kbd>                Tema.</p>
+        </footer>
+    </div>
+
+    <script>
+        // --- Theme Persist ---
+        const root = document.documentElement;
+        const themeToggle = document.getElementById('themeToggle');
+
+        function applyTheme(mode) {
+            if (mode === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+            localStorage.setItem('theme', mode);
+        }
+        applyTheme(localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+        themeToggle.addEventListener('click', () => {
+            const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            applyTheme(next);
+        });
+
+        // --- Elements ---
+        const titleInput = document.getElementById('titleInput');
+        const datetimeInput = document.getElementById('datetimeInput');
+        const minutesInput = document.getElementById('minutesInput');
+        const messageInput = document.getElementById('messageInput');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const notifBtn = document.getElementById('notifBtn');
+        const autoLoop = document.getElementById('autoLoop');
+        const soundSelect = document.getElementById('soundSelect');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+
+        const timeLabel = document.getElementById('timeLabel');
+        const dateLabel = document.getElementById('dateLabel');
+        const titleLabel = document.getElementById('titleLabel');
+        const dVal = document.getElementById('dVal');
+        const hVal = document.getElementById('hVal');
+        const mVal = document.getElementById('mVal');
+        const sVal = document.getElementById('sVal');
+        const ariaLive = document.getElementById('ariaLive');
+        const progressCircle = document.getElementById('progressCircle');
+        const pulse = document.getElementById('pulse');
+
+        const beepAudio = document.getElementById('beepAudio');
+        const bellAudio = document.getElementById('bellAudio');
+
+        // --- State ---
+        let target = null; // timestamp (ms)
+        let originDuration = 0; // ms
+        let remaining = 0; // ms
+        let ticking = false;
+        let raf = null;
+        let lastTick = null;
+
+        // --- Helpers ---
+        function fmt(n) {
+            return n.toString().padStart(2, '0');
+        }
+
+        function toParts(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const days = Math.floor(totalSec / 86400);
+            const hours = Math.floor((totalSec % 86400) / 3600);
+            const minutes = Math.floor((totalSec % 3600) / 60);
+            const seconds = totalSec % 60;
+            return {
+                days,
+                hours,
+                minutes,
+                seconds
+            };
+        }
+
+        function updateRing() {
+            const C = 2 * Math.PI * 44; // circumference
+            const ratio = originDuration ? Math.max(0, remaining) / originDuration : 0;
+            progressCircle.setAttribute('stroke-dasharray', C.toFixed(2));
+            progressCircle.setAttribute('stroke-dashoffset', (C * ratio).toFixed(2));
+        }
+
+        function updateUI() {
+            const {
+                days,
+                hours,
+                minutes,
+                seconds
+            } = toParts(remaining);
+            dVal.textContent = days;
+            hVal.textContent = hours;
+            mVal.textContent = minutes;
+            sVal.textContent = seconds;
+            timeLabel.textContent = `${fmt(hours + days*24)}:${fmt(minutes)}:${fmt(seconds)}`;
+            updateRing();
+        }
+
+        function setPulse(active) {
+            pulse.style.animation = active ? 'ping-soft 1s cubic-bezier(0,0,0.2,1) infinite' : 'none';
+        }
+
+        function vibrate() {
+            if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        }
+
+        function notify(msg) {
+            if (Notification && Notification.permission === 'granted') {
+                new Notification('Sayaç', {
+                    body: msg
+                });
+            }
+        }
+
+        function playSound() {
+            const sel = soundSelect.value;
+            if (sel === 'beep') {
+                beepAudio.currentTime = 0;
+                beepAudio.play();
+            } else if (sel === 'bell') {
+                bellAudio.currentTime = 0;
+                bellAudio.play();
+            }
+        }
+
+        // --- Engine ---
+        function tick(now) {
+            if (!ticking) return;
+            const dt = now - lastTick;
+            lastTick = now;
+            remaining -= dt;
+            if (remaining <= 0) {
+                remaining = 0;
+                updateUI();
+                stopTicking();
+                setPulse(true);
+                const doneMsg = messageInput.value || 'Süre tamamlandı!';
+                ariaLive.textContent = doneMsg;
+                playSound();
+                vibrate();
+                notify(doneMsg);
+                if (autoLoop.value === 'on' && originDuration > 0) {
+                    // restart automatically after short delay
+                    setTimeout(() => {
+                        startCountdown(originDuration);
+                    }, 800);
+                }
+                return;
+            }
+            updateUI();
+            raf = requestAnimationFrame(tick);
+        }
+
+        function startTicking() {
+            if (ticking) return;
+            ticking = true;
+            lastTick = performance.now();
+            raf = requestAnimationFrame(tick);
+            pauseBtn.textContent = 'Duraklat';
+            pauseBtn.disabled = false;
+        }
+
+        function stopTicking() {
+            ticking = false;
+            if (raf) cancelAnimationFrame(raf);
+            raf = null;
+        }
+
+        function startCountdown(durationMs) {
+            originDuration = durationMs;
+            remaining = durationMs;
+            target = Date.now() + durationMs;
+            titleLabel.textContent = titleInput.value || 'Hedef Sayaç';
+            dateLabel.textContent = new Date(target).toLocaleString('tr-TR');
+            setPulse(false);
+            updateUI();
+            ariaLive.textContent = 'Sayaç başladı.';
+            startTicking();
+        }
+
+        // --- UI Events ---
+        startBtn.addEventListener('click', () => {
+            // Priority: datetime > minutes
+            if (datetimeInput.value) {
+                const ts = new Date(datetimeInput.value).getTime();
+                const now = Date.now();
+                const diff = ts - now;
+                if (isNaN(ts) || diff <= 0) {
+                    alert('Lütfen gelecekte bir tarih/saat seç.');
+                    return;
+                }
+                startCountdown(diff);
+            } else if (minutesInput.value) {
+                const mins = Math.max(1, parseInt(minutesInput.value, 10));
+                startCountdown(mins * 60 * 1000);
+            } else {
+                alert('Dakika gir veya hedef tarih/saat seç.');
+            }
+        });
+
+        pauseBtn.addEventListener('click', () => {
+            if (!originDuration) return;
+            if (ticking) {
+                stopTicking();
+                pauseBtn.textContent = 'Devam Et';
+                ariaLive.textContent = 'Sayaç duraklatıldı.';
+            } else {
+                // resume from remaining
+                target = Date.now() + remaining;
+                startTicking();
+                ariaLive.textContent = 'Sayaç devam ediyor.';
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            stopTicking();
+            originDuration = 0;
+            remaining = 0;
+            target = null;
+            updateUI();
+            dateLabel.textContent = '';
+            titleLabel.textContent = '';
+            pauseBtn.textContent = 'Duraklat';
+            pauseBtn.disabled = true;
+            setPulse(false);
+            ariaLive.textContent = 'Sayaç sıfırlandı.';
+        });
+
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mins = parseInt(btn.dataset.preset, 10);
+                minutesInput.value = mins;
+                datetimeInput.value = '';
+                startCountdown(mins * 60 * 1000);
+            });
+        });
+
+        notifBtn.addEventListener('click', async() => {
+            if (!('Notification' in window)) {
+                alert('Tarayıcı bildirimlerini desteklemiyor.');
+                return;
+            }
+            const perm = await Notification.requestPermission();
+            alert(perm === 'granted' ? 'Bildirim izni verildi.' : 'Bildirim izni reddedildi.');
+        });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.key === ' ') {
+                e.preventDefault();
+                pauseBtn.click();
+            }
+            if (e.key.toLowerCase() === 'r') {
+                resetBtn.click();
+            }
+            if (e.key.toLowerCase() === 'l') {
+                themeToggle.click();
+            }
+        });
+
+        // Initialize
+        updateUI();
+        pauseBtn.disabled = true;
+    </script>
+</body>
+
+</html>
